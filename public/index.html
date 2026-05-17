@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Augusta Auction 2026</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:Georgia,serif;background:#1a3c1a;color:#f5f0e8;min-height:100vh}
+.app{display:flex;flex-direction:column;min-height:100vh}
+.auth-screen{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:20px}
+.auth-card{background:#0d260d;border:1px solid #2d5a2d;border-radius:12px;padding:32px;width:100%;max-width:380px}
+.auth-card h1{font-size:22px;color:#c9a84c;font-style:italic;text-align:center;margin-bottom:4px}
+.auth-sub{font-size:13px;color:#8aad8a;text-align:center;margin-bottom:24px}
+.auth-tabs{display:flex;border-bottom:1px solid #2d5a2d;margin-bottom:20px}
+.auth-tab{flex:1;padding:8px;text-align:center;font-size:13px;cursor:pointer;color:#8aad8a;border-bottom:2px solid transparent}
+.auth-tab.active{color:#c9a84c;border-bottom-color:#c9a84c}
+.form-row{margin-bottom:12px}
+.form-row label{display:block;font-size:12px;color:#8aad8a;margin-bottom:4px}
+.inp{width:100%;background:#0a1e0a;border:1px solid #2d5a2d;color:#f5f0e8;padding:8px 10px;font-size:13px;border-radius:4px}
+.inp:focus{outline:none;border-color:#c9a84c}
+.inp-sm{background:#0a1e0a;border:1px solid #2d5a2d;color:#f5f0e8;padding:5px 8px;font-size:13px;border-radius:4px}
+.inp-sm:focus{outline:none;border-color:#c9a84c}
+.auth-btn{background:#c9a84c;color:#0d260d;border:none;padding:10px;font-size:14px;font-weight:bold;border-radius:6px;cursor:pointer;width:100%;margin-top:4px}
+.auth-btn:hover{background:#e0b85c}
+.auth-error{color:#ff8080;font-size:12px;margin-top:8px;text-align:center;min-height:16px}
+.header{background:#0d260d;border-bottom:2px solid #c9a84c;padding:10px 20px;display:flex;align-items:center;gap:12px;flex-shrink:0}
+.header h1{font-size:18px;color:#c9a84c;font-style:italic;letter-spacing:1px}
+.badge{background:#c9a84c;color:#0d260d;font-size:10px;font-weight:bold;padding:2px 7px;border-radius:3px}
+.user-pill{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:12px;color:#8aad8a}
+.signout-btn{background:transparent;border:1px solid #2d5a2d;color:#8aad8a;padding:3px 8px;border-radius:4px;cursor:pointer;font-size:11px}
+.signout-btn:hover{border-color:#c9a84c;color:#c9a84c}
+.tabs{display:flex;background:#0d260d;border-bottom:1px solid #2d5a2d;overflow-x:auto;flex-shrink:0}
+.tab{padding:10px 16px;font-size:13px;cursor:pointer;border-bottom:2px solid transparent;color:#8aad8a;white-space:nowrap;transition:all .15s}
+.tab.active{color:#c9a84c;border-bottom-color:#c9a84c;background:#122112}
+.tab:hover:not(.active){color:#d4c9a8;background:#162816}
+.content{flex:1;padding:16px;overflow-y:auto;max-width:1100px;margin:0 auto;width:100%}
+.panel{background:#0d260d;border:1px solid #2d5a2d;border-radius:8px;padding:14px;margin-bottom:12px}
+.panel h3{font-size:11px;color:#c9a84c;margin-bottom:10px;text-transform:uppercase;letter-spacing:1px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:640px){.grid2{grid-template-columns:1fr}.auction-layout{grid-template-columns:1fr!important}}
+.btn{border:none;padding:7px 14px;font-size:13px;font-weight:bold;border-radius:5px;cursor:pointer}
+.btn-gold{background:#c9a84c;color:#0d260d}
+.btn-gold:hover{background:#e0b85c}
+.btn-gold:disabled{opacity:.4;cursor:default}
+.btn-green{background:#2d7a2d;color:#fff}
+.btn-green:hover{background:#3a8f3a}
+.btn-red{background:#7a2d2d;color:#fff}
+.btn-red:hover{background:#8f3a3a}
+.btn-outline{background:transparent;border:1px solid #2d5a2d;color:#8aad8a}
+.btn-outline:hover{border-color:#c9a84c;color:#c9a84c}
+.btn-block{width:100%;padding:9px;font-size:14px;display:block;margin-top:6px}
+.row{display:flex;gap:8px;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:5px;background:#0a1e0a;border:1px solid #2d5a2d;border-radius:20px;padding:3px 10px;margin:2px;font-size:12px}
+.chip-x{cursor:pointer;color:#ff8080;font-size:13px;line-height:1}
+.money-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.money-item{background:#0a1e0a;border-radius:4px;padding:6px 8px}
+.money-name{font-size:11px;color:#8aad8a;margin-bottom:1px}
+.money-val{font-size:14px;color:#c9a84c;font-weight:bold;font-family:monospace}
+.money-val.low{color:#ff8080}
+.queue-scroll{max-height:200px;overflow-y:auto}
+.queue-row{display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid #1a3a1a;font-size:12px}
+.queue-row:last-child{border-bottom:none}
+.auction-layout{display:grid;grid-template-columns:1fr 270px;gap:14px;align-items:start}
+.player-card{background:#0d260d;border:1px solid #2d5a2d;border-radius:8px;padding:20px;text-align:center}
+.player-name-big{font-size:22px;color:#f5f0e8;margin-bottom:3px}
+.player-odds-line{font-size:14px;color:#c9a84c;margin-bottom:12px}
+.timer-num{font-size:58px;font-family:monospace;font-weight:bold;line-height:1}
+.timer-gold{color:#c9a84c}
+.timer-red{color:#ff6b6b}
+.timer-bar{height:5px;background:#2d5a2d;border-radius:3px;overflow:hidden;margin:6px 0 10px}
+.timer-fill{height:100%;border-radius:3px;transition:width .9s linear}
+.t-gold{background:#c9a84c}
+.t-red{background:#ff6b6b}
+.cur-bid{font-size:32px;color:#c9a84c;font-family:monospace;font-weight:bold}
+.cur-bidder{font-size:13px;color:#8aad8a;margin-bottom:12px;min-height:18px}
+.my-bid-box{background:#0a1e0a;border:1px solid #2d5a2d;border-radius:6px;padding:12px;margin-top:10px;text-align:left}
+.my-bid-label{font-size:11px;color:#8aad8a;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px}
+.bid-log{background:#0a1e0a;border:1px solid #1a3a1a;border-radius:5px;padding:8px;max-height:140px;overflow-y:auto;margin-top:10px;text-align:left}
+.bid-entry{display:flex;justify-content:space-between;font-size:11px;padding:3px 0;border-bottom:1px solid #1a3a1a}
+.bid-entry:last-child{border-bottom:none}
+.sold-scroll{max-height:160px;overflow-y:auto}
+.sold-row{display:flex;justify-content:space-between;font-size:12px;padding:4px 0;border-bottom:1px solid #1a3a1a}
+.sold-row:last-child{border-bottom:none}
+.admin-controls{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;justify-content:center}
+.warn-txt{font-size:11px;color:#ff8080;margin-top:3px}
+.paused-banner{background:#3a1a0a;border:1px solid #c9844c;border-radius:6px;padding:10px;text-align:center;color:#c9844c;font-size:14px;margin-bottom:10px}
+.lb-table{width:100%;border-collapse:collapse}
+.lb-table th{font-size:11px;color:#8aad8a;text-align:left;padding:6px 8px;border-bottom:1px solid #2d5a2d;text-transform:uppercase;letter-spacing:.5px}
+.lb-table td{padding:7px 8px;border-bottom:1px solid #122112;font-size:13px;vertical-align:middle}
+.lb-table tr:hover td{background:#122112}
+.score-chip{display:inline-block;min-width:42px;text-align:center;padding:2px 6px;border-radius:4px;font-family:monospace;font-size:13px;font-weight:bold}
+.under{background:#1a3a1a;color:#4CAF50}
+.even{background:#1a2a1a;color:#d4c9a8}
+.over{background:#3a1a1a;color:#ff8080}
+.section-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.team-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.team-tab{background:#0d260d;border:1px solid #2d5a2d;border-radius:20px;padding:5px 14px;font-size:12px;cursor:pointer;color:#8aad8a;transition:all .15s}
+.team-tab.active{background:#c9a84c;color:#0d260d;border-color:#c9a84c;font-weight:bold}
+.player-row{display:flex;justify-content:space-between;align-items:center;padding:8px 4px;border-bottom:1px solid #1a3a1a}
+.player-row:last-child{border-bottom:none}
+.counted-row{background:#0f2010;border-radius:4px;padding:8px 8px;margin-bottom:2px}
+.top4-tag{font-size:10px;color:#c9a84c;margin-left:5px;text-transform:uppercase}
+.thru-info{font-size:11px;color:#8aad8a;margin-left:4px}
+.admin-table{width:100%;border-collapse:collapse;font-size:13px}
+.admin-table th{font-size:11px;color:#8aad8a;text-align:left;padding:6px 8px;border-bottom:1px solid #2d5a2d;text-transform:uppercase}
+.admin-table td{padding:6px 8px;border-bottom:1px solid #122112;vertical-align:middle}
+.csv-drop{border:2px dashed #2d5a2d;border-radius:8px;padding:24px;text-align:center;cursor:pointer;transition:border-color .2s}
+.csv-drop:hover,.csv-drop.drag{border-color:#c9a84c}
+.preview-table{width:100%;border-collapse:collapse;font-size:12px;margin-top:10px}
+.preview-table th{background:#0a1e0a;padding:5px 8px;text-align:left;color:#8aad8a;font-size:11px}
+.preview-table td{padding:5px 8px;border-bottom:1px solid #1a3a1a}
+.match-ok{color:#4CAF50}
+.match-warn{color:#ffaa44}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:4px}
+.dot-live{background:#4CAF50;animation:blink 1.5s infinite}
+.dot-off{background:#555}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.loading{color:#8aad8a;font-style:italic;font-size:13px;padding:16px;text-align:center}
+.empty{color:#555;font-size:12px;font-style:italic}
+.tag-admin{background:#8B0000;color:#ffd4d4;font-size:10px;padding:1px 6px;border-radius:3px;margin-left:4px}
+</style>
+</head>
+<body>
+<div id="root"><div class="loading" style="padding-top:40vh">Loading...</div></div>
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyCVknyZ0_4nlzNC53dEU4zcYJ7OriDEi_U",
+  authDomain: "masterfulauction.firebaseapp.com",
+  projectId: "masterfulauction",
+  storageBucket: "masterfulauction.firebasestorage.app",
+  messagingSenderId: "233409267817",
+  appId: "1:233409267817:web:645ea74b18bf687f92faf8",
+  measurementId: "G-VCJKRE965H"
+};
+
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db   = firebase.firestore();
+
+const AUCTION_DOC = db.collection('auction').doc('state');
+const SCORES_DOC  = db.collection('scores').doc('live');
+const ALLOWLIST   = db.collection('config').doc('allowlist');
+const USERS_COL   = db.collection('users');
+const ADMIN_EMAIL = 'admin@masterfulauction.com';
+
+let currentUser  = null;
+let userProfile  = null;
+let auctionState = {};
+let liveScores   = [];
+let lastFetch    = null;
+let activeTab    = 'auction';
+let selectedTeam = null;
+let csvPreview   = null;
+let unsubs       = [];
+let timerInterval = null;
+let autoSellLock  = false;
+
+// ── BOOT ─────────────────────────────────────────────────────
+auth.onAuthStateChanged(async user => {
+  if (!user) { renderAuth(); return; }
+  try {
+    const snap = await ALLOWLIST.get();
+    const allowed = snap.exists ? (snap.data().emails||[]) : [];
+    if (!allowed.includes(user.email)) {
+      await auth.signOut();
+      renderAuth('Your email is not on the allowlist. Contact the admin.');
+      return;
+    }
+    const profSnap = await USERS_COL.doc(user.uid).get();
+    if (profSnap.exists) {
+      userProfile = profSnap.data();
+    } else {
+      userProfile = { displayName: user.email.split('@')[0], email: user.email, isAdmin: user.email===ADMIN_EMAIL };
+      await USERS_COL.doc(user.uid).set(userProfile);
+    }
+    currentUser = user;
+    subscribeAll();
+    renderApp();
+  } catch(e) {
+    renderAuth('Error: '+e.message);
+  }
+});
+
+function subscribeAll() {
+  unsubs.forEach(u=>u()); unsubs=[];
+  unsubs.push(AUCTION_DOC.onSnapshot(snap => {
+    auctionState = snap.exists ? snap.data() : {};
+    syncTimer();
+    if(['auction','scoreboard','teams'].includes(activeTab)) renderContent();
+  }));
+  unsubs.push(SCORES_DOC.onSnapshot(snap => {
+    if (snap.exists) {
+      liveScores = snap.data().players||[];
+      lastFetch  = snap.data().updatedAt ? new Date(snap.data().updatedAt).toLocaleTimeString() : null;
+      const dot = document.getElementById('liveDot');
+      const lbl = document.getElementById('liveLabel');
+      if (dot && liveScores.length) dot.className='dot dot-live';
+      if (lbl && lastFetch) lbl.textContent='Live · '+lastFetch;
+      if(['scoreboard','teams'].includes(activeTab)) renderContent();
+    }
+  }));
+}
+
+// ── TIMER ────────────────────────────────────────────────────
+function getAuctionDuration() { return (auctionState.auctionDuration||30)*1000; }
+function getBidResetSecs()    { return auctionState.bidResetSecs||10; }
+
+function syncTimer() {
+  clearInterval(timerInterval);
+  if (!auctionState.timerEnd||auctionState.auctionDone||!auctionState.auctionStarted||auctionState.paused) return;
+  timerInterval = setInterval(() => {
+    const secs = Math.max(0,Math.round((auctionState.timerEnd-Date.now())/1000));
+    const dur  = (auctionState.auctionDuration||30);
+    const warn = secs<=getBidResetSecs();
+    const tn = document.getElementById('timerNum');
+    const tf = document.getElementById('timerFill');
+    if (tn) { tn.textContent=secs; tn.className='timer-num '+(warn?'timer-red':'timer-gold'); }
+    if (tf) { tf.style.width=Math.min(100,(secs/dur)*100)+'%'; tf.className='timer-fill '+(warn?'t-red':'t-gold'); }
+    // Lock bid input when timer hits 0
+    const expired = secs<=0;
+    const bidBtn = document.getElementById('bidBtn');
+    const quickBtn = document.getElementById('quickBidBtn');
+    const bidInp = document.getElementById('bidAmt');
+    if (bidBtn)  bidBtn.disabled  = expired;
+    if (quickBtn) quickBtn.disabled = expired;
+    if (bidInp)  bidInp.disabled  = expired;
+    if (expired) { clearInterval(timerInterval); tryAutoSell(); }
+  },250);
+}
+
+async function tryAutoSell() {
+  if (autoSellLock) return;
+  autoSellLock = true;
+  try {
+    await db.runTransaction(async tx => {
+      const doc = await tx.get(AUCTION_DOC);
+      if (!doc.exists) return;
+      const d = doc.data();
+      if (d.paused||!d.timerEnd||Date.now()<d.timerEnd+2000) return;
+      d.currentBidder ? await txSell(tx,d) : await txAdvance(tx,d);
+    });
+  } catch(e) { console.log('auto-sell:',e.message); }
+  autoSellLock = false;
+}
+
+async function txSell(tx,d) {
+  const cur = (d.playerQueue||[])[d.currentIdx||0]; if(!cur) return;
+  const assignments = {...(d.assignments||{})}; assignments[cur.name]={owner:d.currentBidder,amount:d.currentBid};
+  const budgets = {...(d.budgets||{})}; budgets[d.currentBidder]=(budgets[d.currentBidder]||0)-d.currentBid;
+  const next = (d.currentIdx||0)+1;
+  const allBroke = Object.values(budgets).every(v=>v<=0);
+  const done = next>=(d.playerQueue||[]).length || allBroke;
+  const dur = (d.auctionDuration||30)*1000;
+  tx.set(AUCTION_DOC,{assignments,budgets,currentIdx:next,auctionDone:done,currentBid:0,currentBidder:null,timerEnd:done?null:Date.now()+dur,bidLog:d.bidLog||[]},{merge:true});
+}
+
+async function txAdvance(tx,d) {
+  const next=(d.currentIdx||0)+1;
+  const allBroke = Object.values(d.budgets||{}).every(v=>v<=0);
+  const done=next>=(d.playerQueue||[]).length || allBroke;
+  const dur = (d.auctionDuration||30)*1000;
+  tx.set(AUCTION_DOC,{currentIdx:next,auctionDone:done,currentBid:0,currentBidder:null,timerEnd:done?null:Date.now()+dur},{merge:true});
+}
+
+// ── AUTH ─────────────────────────────────────────────────────
+function renderAuth(errMsg='') {
+  document.getElementById('root').innerHTML = `
+  <div class="auth-screen"><div class="auth-card">
+    <h1>⛳ Augusta Auction</h1>
+    <div class="auth-sub">Masters 2026</div>
+    <div class="auth-tabs">
+      <div class="auth-tab active" id="at-signin" onclick="authTab('signin')">Sign In</div>
+      <div class="auth-tab" id="at-signup" onclick="authTab('signup')">Create Account</div>
+    </div>
+    <div id="authForm"></div>
+    <div class="auth-error" id="authTopErr">${errMsg}</div>
+  </div></div>`;
+  renderAuthForm('signin');
+}
+
+function authTab(t) {
+  document.querySelectorAll('.auth-tab').forEach(el=>el.classList.remove('active'));
+  document.getElementById('at-'+t).classList.add('active');
+  renderAuthForm(t);
+}
+
+function renderAuthForm(t) {
+  const el = document.getElementById('authForm'); if(!el) return;
+  if (t==='signin') {
+    el.innerHTML=`
+      <div class="form-row"><label>Email</label><input class="inp" id="aEmail" type="email" placeholder="you@example.com"></div>
+      <div class="form-row"><label>Password</label><input class="inp" id="aPw" type="password" placeholder="••••••••" onkeydown="if(event.key==='Enter')doSignIn()"></div>
+      <button class="auth-btn" onclick="doSignIn()">Sign In</button>
+      <div class="auth-error" id="authErr"></div>`;
+  } else {
+    el.innerHTML=`
+      <div class="form-row"><label>Email <span style="color:#555;font-size:11px">(provided by admin)</span></label><input class="inp" id="aEmail" type="email" placeholder="you@example.com"></div>
+      <div class="form-row"><label>Display Name</label><input class="inp" id="aName" placeholder="e.g. Cody"></div>
+      <div class="form-row"><label>Password</label><input class="inp" id="aPw" type="password" placeholder="min 6 characters" onkeydown="if(event.key==='Enter')doSignUp()"></div>
+      <button class="auth-btn" onclick="doSignUp()">Create Account</button>
+      <div class="auth-error" id="authErr"></div>`;
+  }
+}
+
+async function doSignIn() {
+  const email=document.getElementById('aEmail')?.value?.trim();
+  const pw=document.getElementById('aPw')?.value;
+  const err=document.getElementById('authErr');
+  if(!email||!pw){if(err)err.textContent='Fill in all fields';return;}
+  try { await auth.signInWithEmailAndPassword(email,pw); }
+  catch(e){if(err)err.textContent=e.message;}
+}
+
+async function doSignUp() {
+  const email=document.getElementById('aEmail')?.value?.trim();
+  const name=document.getElementById('aName')?.value?.trim();
+  const pw=document.getElementById('aPw')?.value;
+  const err=document.getElementById('authErr');
+  if(!email||!name||!pw){if(err)err.textContent='Fill in all fields';return;}
+  if(pw.length<6){if(err)err.textContent='Password must be at least 6 characters';return;}
+  try {
+    const snap=await ALLOWLIST.get();
+    const allowed=snap.exists?(snap.data().emails||[]):[];
+    if(!allowed.includes(email)){if(err)err.textContent='Your email is not on the allowlist.';return;}
+    const cred=await auth.createUserWithEmailAndPassword(email,pw);
+    const profile={displayName:name,email:email,isAdmin:email===ADMIN_EMAIL};
+    await USERS_COL.doc(cred.user.uid).set(profile);
+    userProfile=profile;
+  } catch(e){if(err)err.textContent=e.message;}
+}
+
+async function doSignOut() {
+  unsubs.forEach(u=>u()); unsubs=[]; clearInterval(timerInterval);
+  currentUser=null; userProfile=null;
+  await auth.signOut();
+}
+
+// ── APP SHELL ────────────────────────────────────────────────
+function renderApp() {
+  const tabs=[{id:'auction',label:'Auction'},{id:'scoreboard',label:'Scoreboard'},{id:'teams',label:'My Team'}];
+  if(userProfile?.isAdmin) tabs.push({id:'admin',label:'Admin ⚙'});
+  document.getElementById('root').innerHTML=`
+  <div class="app">
+    <div class="header">
+      <h1>⛳ Augusta Auction</h1>
+      <span class="badge">MASTERS 2026</span>
+      <div class="user-pill">
+        <span class="dot dot-off" id="liveDot"></span>
+        <span id="liveLabel" style="margin-right:6px">—</span>
+        <span style="color:#d4c9a8">${userProfile?.displayName||''}</span>
+        ${userProfile?.isAdmin?'<span class="tag-admin">admin</span>':''}
+        <button class="signout-btn" onclick="doSignOut()">Sign out</button>
+      </div>
+    </div>
+    <div class="tabs">${tabs.map(t=>`<div class="tab ${activeTab===t.id?'active':''}" id="tab-${t.id}" onclick="switchTab('${t.id}')">${t.label}</div>`).join('')}</div>
+    <div class="content" id="mainContent"></div>
+  </div>`;
+  renderContent();
+}
+
+function switchTab(t) {
+  activeTab=t;
+  document.querySelectorAll('.tab').forEach(el=>el.classList.remove('active'));
+  const el=document.getElementById('tab-'+t); if(el) el.classList.add('active');
+  renderContent();
+  if(t==='admin') setTimeout(loadAllowlist,100);
+}
+
+function renderContent() {
+  const el=document.getElementById('mainContent'); if(!el) return;
+  if(activeTab==='auction')    el.innerHTML=renderAuction();
+  else if(activeTab==='scoreboard') el.innerHTML=renderScoreboard();
+  else if(activeTab==='teams')      el.innerHTML=renderTeams();
+  else if(activeTab==='admin')      el.innerHTML=renderAdmin();
+}
+
+// ── AUCTION ──────────────────────────────────────────────────
+function renderAuction() {
+  const A=auctionState;
+  if(!A.auctionStarted) return `<div class="loading">The auction hasn't started yet. Waiting for admin to kick it off.</div>`;
+  if(A.auctionDone) return renderAuctionDone();
+  const cur=(A.playerQueue||[])[A.currentIdx||0];
+  if(!cur) return renderAuctionDone();
+  const secs=A.paused?'—':Math.max(0,Math.round(((A.timerEnd||Date.now())-Date.now())/1000));
+  const warn=!A.paused&&Number(secs)<=10;
+  const pct=A.paused?50:Math.min(100,(Number(secs)/30)*100);
+  const myName=userProfile?.displayName;
+  const myBudget=(A.budgets||{})[myName];
+  const isMyBid=A.currentBidder===myName;
+  const soldHTML=Object.entries(A.assignments||{}).reverse().slice(0,25).map(([n,i])=>
+    `<div class="sold-row"><span style="color:#d4c9a8;font-size:11px">${n}</span><span style="color:#4CAF50;font-size:11px">$${i.amount}→${i.owner}</span></div>`).join('');
+  const upHTML=(A.playerQueue||[]).slice((A.currentIdx||0)+1,(A.currentIdx||0)+5).map((p,i)=>
+    `<div class="queue-row"><span style="color:#444;min-width:16px">${i+1}.</span><span style="flex:1;color:#d4c9a8">${p.name}</span><span style="color:#666;font-size:11px">${p.odds}</span></div>`).join('');
+  const timerExpired = !A.paused && A.timerEnd && Date.now()>A.timerEnd;
+  const quickBidAmt = Math.round(((A.currentBid||0)+0.5)*100)/100;
+  const adminCtrl=userProfile?.isAdmin?`<div class="admin-controls">
+    ${A.paused?`<button class="btn btn-green" onclick="resumeAuction()">▶ Resume</button>`:`<button class="btn btn-outline" onclick="pauseAuction()">⏸ Pause</button>`}
+    <button class="btn btn-outline" onclick="addTime()">+10s</button>
+    ${A.currentBidder?`<button class="btn btn-green" onclick="adminSell()">✓ Sell</button>`:''}
+    <button class="btn btn-outline" onclick="adminSkip()">Skip →</button>
+  </div>`:'';
+  return `<div class="auction-layout">
+    <div>
+      ${A.paused?'<div class="paused-banner">⏸ Auction paused by admin</div>':''}
+      <div class="player-card">
+        <div class="player-name-big">${cur.name}</div>
+        <div class="player-odds-line">${cur.odds}</div>
+        <div style="margin-bottom:8px">
+          <div style="font-size:11px;color:#8aad8a;text-transform:uppercase;letter-spacing:1px">Time Remaining</div>
+          <div class="timer-num ${warn?'timer-red':'timer-gold'}" id="timerNum">${secs}</div>
+          <div class="timer-bar"><div class="timer-fill ${warn?'t-red':'t-gold'}" id="timerFill" style="width:${pct}%"></div></div>
+          ${warn?'<div class="warn-txt">⚠ Last 10 seconds — any bid resets to 10s</div>':''}
+        </div>
+        <div style="margin-bottom:10px">
+          <div style="font-size:11px;color:#8aad8a;text-transform:uppercase;letter-spacing:1px">Current Bid</div>
+          <div class="cur-bid">$${(A.currentBid||0).toFixed(2)}</div>
+          <div class="cur-bidder">${A.currentBidder?'🏌️ '+A.currentBidder+' is leading':'No bids yet'}</div>
+        </div>
+        <div class="my-bid-box">
+          <div class="my-bid-label">${myName} — <span style="color:#c9a84c">$${typeof myBudget==='number'?myBudget.toFixed(2):'—'} remaining</span></div>
+          <div class="row" style="margin-bottom:6px">
+            <button class="btn btn-green" id="quickBidBtn" onclick="placeBid(${quickBidAmt})"
+              style="flex:1;font-size:13px" ${A.paused||timerExpired?'disabled':''}>
+              +$0.50 &nbsp;<span style="font-size:11px;opacity:.8">($${quickBidAmt.toFixed(2)})</span>
+            </button>
+          </div>
+          <div class="row">
+            <input type="number" class="inp-sm" id="bidAmt" placeholder="Custom bid..." step="0.25" min="0.01" style="flex:1"
+              onkeydown="if(event.key==='Enter')placeBid()" ${A.paused||timerExpired?'disabled':''}>
+            <button class="btn btn-gold" id="bidBtn" onclick="placeBid()" ${A.paused||timerExpired?'disabled':''}>BID</button>
+            ${isMyBid?'<span style="font-size:11px;color:#4CAF50">✓ Leading</span>':''}
+          </div>
+          ${timerExpired?'<div class="warn-txt" style="margin-top:4px">⏱ Time expired — bidding closed</div>':''}
+        </div>
+        ${adminCtrl}
+        ${(A.bidLog||[]).length?`<div class="bid-log">
+          <div style="font-size:10px;color:#555;margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px">Bid History — ${cur.name}</div>
+          ${[...A.bidLog].filter(b=>b.player===cur.name).reverse().map(b=>`
+          <div class="bid-entry"><span style="color:#8aad8a">${new Date(b.ts).toLocaleTimeString()}</span><span style="color:#c9a84c">$${b.amount} — ${b.bidder}</span></div>`).join('')}
+        </div>`:''}
+      </div>
+    </div>
+    <div>
+      <div class="panel"><h3>Budgets</h3><div class="money-grid">
+        ${Object.entries(A.budgets||{}).map(([p,v])=>`<div class="money-item">
+          <div class="money-name">${p}${p===myName?' (you)':''}</div>
+          <div class="money-val ${v<1?'low':''}">$${typeof v==='number'?v.toFixed(2):v}</div>
+        </div>`).join('')}
+      </div></div>
+      <div class="panel"><h3>Up Next (${Math.max(0,(A.playerQueue||[]).length-(A.currentIdx||0)-1)} remaining)</h3><div class="queue-scroll">${upHTML||'<div class="empty">End of queue</div>'}</div></div>
+      <div class="panel"><h3>Sold (${Object.keys(A.assignments||{}).length})</h3><div class="sold-scroll">${soldHTML||'<div class="empty">None yet</div>'}</div></div>
+    </div>
+  </div>`;
+}
+
+function renderAuctionDone() {
+  const A=auctionState;
+  const teams={};
+  (A.participants||[]).forEach(p=>teams[p]=[]);
+  Object.entries(A.assignments||{}).forEach(([n,i])=>{if(!teams[i.owner])teams[i.owner]=[];teams[i.owner].push({name:n,amount:i.amount});});
+  return `<div>
+    <div style="text-align:center;padding:20px 0 14px"><div style="font-size:24px;color:#c9a84c">🏆 Auction Complete!</div></div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px">
+      ${Object.entries(teams).map(([p,pls])=>`<div class="panel"><h3>${p}</h3>
+        ${pls.map(({name,amount})=>`<div class="sold-row"><span style="font-size:12px;color:#d4c9a8">${name}</span><span style="color:#8aad8a;font-size:11px">$${amount}</span></div>`).join('')}
+        <div style="margin-top:8px;font-size:12px;color:#c9a84c">Spent: $${pls.reduce((s,x)=>s+x.amount,0).toFixed(2)}</div>
+      </div>`).join('')}
+    </div>
+    <button class="btn btn-gold btn-block" style="max-width:240px;margin:16px auto 0" onclick="switchTab('scoreboard')">View Scoreboard →</button>
+  </div>`;
+}
+
+async function placeBid(quickAmt) {
+  const A=auctionState; const myName=userProfile?.displayName;
+  if(!myName) return;
+  // Block if timer expired
+  if(!A.paused && A.timerEnd && Date.now()>A.timerEnd) { alert('Time is up — bidding is closed for this player.'); return; }
+  const amt = quickAmt!=null ? quickAmt : parseFloat(document.getElementById('bidAmt')?.value);
+  if(!amt||isNaN(amt)||amt<=0){alert('Enter a valid bid amount');return;}
+  if(amt<=(A.currentBid||0)){alert(`Bid must be higher than current $${A.currentBid.toFixed(2)}`);return;}
+  const myBudget=(A.budgets||{})[myName]??0;
+  if(amt>myBudget){alert(`You only have $${myBudget.toFixed(2)} left`);return;}
+  const cur=(A.playerQueue||[])[A.currentIdx||0];
+  const resetMs = (A.bidResetSecs||10)*1000;
+  const newTimerEnd=(A.timerEnd-Date.now()<resetMs)?Date.now()+resetMs:A.timerEnd;
+  const newLog=[...(A.bidLog||[]),{player:cur.name,bidder:myName,amount:amt,ts:Date.now()}];
+  await AUCTION_DOC.set({currentBid:amt,currentBidder:myName,timerEnd:newTimerEnd,bidLog:newLog},{merge:true});
+  const inp=document.getElementById('bidAmt'); if(inp) inp.value='';
+}
+
+async function pauseAuction(){await AUCTION_DOC.set({paused:true},{merge:true});clearInterval(timerInterval);}
+async function resumeAuction(){
+  const secsLeft=Math.max(10,Math.round((auctionState.timerEnd-Date.now())/1000));
+  await AUCTION_DOC.set({paused:false,timerEnd:Date.now()+(secsLeft*1000)},{merge:true});
+}
+async function addTime(){
+  // No cap enforced — timer can exceed the configured auction duration.
+  // To cap it: const maxEnd = Date.now() + (auctionState.auctionDuration||30)*1000;
+  //            const newEnd = Math.min((auctionState.timerEnd||Date.now())+10000, maxEnd);
+  const newEnd=(auctionState.timerEnd||Date.now())+10000;
+  await AUCTION_DOC.set({timerEnd:newEnd},{merge:true});
+}
+async function adminSell(){await db.runTransaction(async tx=>{const d=await tx.get(AUCTION_DOC);if(d.exists)await txSell(tx,d.data());});}
+async function adminSkip(){await db.runTransaction(async tx=>{const d=await tx.get(AUCTION_DOC);if(d.exists)await txAdvance(tx,d.data());});}
+
+// ── SCOREBOARD ───────────────────────────────────────────────
+function renderScoreboard() {
+  const A=auctionState;
+  const parts=A.participants||Object.keys(A.budgets||{});
+  const sorted=[...parts].sort((a,b)=>(computeTeamScore(a).score??9999)-(computeTeamScore(b).score??9999));
+  const medals=['🥇','🥈','🥉'];
+  return `<div>
+    <div class="section-head">
+      <div style="font-size:16px;color:#c9a84c">Team Leaderboard</div>
+      <div style="font-size:12px;color:#555">${lastFetch?'Updated '+lastFetch:''}</div>
+    </div>
+    ${!liveScores.length?'<div class="loading">Scores update automatically every 5 minutes.</div>':''}
+    <table class="lb-table">
+      <thead><tr><th>Pos</th><th>Team</th><th>Score</th><th>Top 4</th></tr></thead>
+      <tbody>${sorted.map((p,i)=>{
+        const t=computeTeamScore(p);
+        const top4str=t.top4.map(x=>`${x.name.split(' ').pop()} <b style="color:${x.topar<0?'#4CAF50':x.topar===0?'#d4c9a8':'#ff8080'}">${fmtScore(x.topar)}</b>${x.isMC?' <span style="color:#777;font-size:10px">MC</span>':''}`).join(' · ');
+        return `<tr><td style="font-size:18px">${medals[i]||i+1}</td>
+          <td style="color:#d4c9a8;font-weight:500">${p}${p===userProfile?.displayName?' <span style="color:#555;font-size:11px">(you)</span>':''}</td>
+          <td><span class="score-chip ${chipClass(t.score)}">${fmtScore(t.score)}</span></td>
+          <td style="font-size:11px;color:#8aad8a">${top4str||'—'}</td></tr>`;
+      }).join('')}</tbody>
+    </table>
+  </div>`;
+}
+
+// ── TEAMS ────────────────────────────────────────────────────
+function renderTeams() {
+  const A=auctionState;
+  const parts=A.participants||Object.keys(A.budgets||{});
+  if(!selectedTeam||!parts.includes(selectedTeam)) selectedTeam=userProfile?.displayName||parts[0];
+  const t=computeTeamScore(selectedTeam);
+  const top4Names=new Set(t.top4.map(x=>x.name));
+  const allPlayers=getTeamPlayers(selectedTeam);
+  const rows=allPlayers.map(name=>{
+    const p=findPlayer(name);
+    const topar=p?parseInt(p.topar??0):null;
+    const isMC=p?.status==='C'||p?.status==='WD';
+    const counted=top4Names.has(name);
+    return `<div class="${counted?'counted-row':'player-row'}">
+      <div style="flex:1"><span style="color:#d4c9a8">${name}</span>
+        ${counted?'<span class="top4-tag">top 4</span>':''}
+        ${isMC?'<span style="color:#777;font-size:11px;margin-left:5px">MC</span>':''}
+      </div>
+      <div style="display:flex;align-items:center;gap:4px">
+        ${p?`<span class="score-chip ${chipClass(topar)}">${fmtScore(topar)}</span>
+             <span class="thru-info">${p.today!=null&&p.today!==''?'T:'+fmtScore(parseInt(p.today||0)):''} ${p.thru?p.thru+'⛳':p.teetime||''}</span>`
+           :`<span class="empty">—</span>`}
+      </div>
+    </div>`;
+  }).join('');
+  return `<div>
+    <div class="team-tabs">${parts.map(p=>`<div class="team-tab ${selectedTeam===p?'active':''}" onclick="selectTeam('${p}')">${p}</div>`).join('')}</div>
+    <div style="display:flex;align-items:baseline;gap:12px;margin-bottom:14px">
+      <span class="score-chip ${chipClass(t.score)}" style="font-size:28px;padding:6px 14px">${fmtScore(t.score)}</span>
+      <span style="color:#8aad8a">best 4 of ${allPlayers.length} players</span>
+    </div>
+    ${!liveScores.length?'<div class="loading">Scores update automatically.</div>':''}
+    <div>${rows||'<div class="empty" style="padding:12px">No players assigned yet.</div>'}</div>
+    ${lastFetch?`<div style="color:#555;font-size:11px;margin-top:10px">Last updated: ${lastFetch}</div>`:''}
+  </div>`;
+}
+function selectTeam(t){selectedTeam=t;renderContent();}
+
+// ── ADMIN ────────────────────────────────────────────────────
+function renderAdmin() {
+  const A=auctionState;
+  const parts=A.participants||[];
+  const assignedNames=new Set(Object.keys(A.assignments||{}));
+  const unassigned=(A.playerQueue||[]).filter(p=>!assignedNames.has(p.name));
+
+  const assignRows=Object.entries(A.assignments||{}).map(([player,info])=>{
+    const opts=parts.map(p=>`<option value="${p}" ${p===info.owner?'selected':''}>${p}</option>`).join('');
+    return `<tr>
+      <td style="color:#d4c9a8">${player}</td>
+      <td style="color:#8aad8a;font-size:11px">${(A.playerQueue||[]).find(p=>p.name===player)?.odds||''}</td>
+      <td><select class="inp-sm" onchange="reassignPlayer('${player.replace(/'/g,"\\'")}',this.value)" style="width:120px">${opts}</select></td>
+      <td style="color:#c9a84c">$${info.amount}</td>
+      <td><button class="btn btn-red" style="padding:2px 8px;font-size:11px" onclick="unassignPlayer('${player.replace(/'/g,"\\'")}')">&#x2715;</button></td>
+    </tr>`;
+  }).join('');
+
+  const unassignedRows=unassigned.map(p=>{
+    const opts=parts.map(t=>`<option value="${t}">${t}</option>`).join('');
+    const sid='u'+p.name.replace(/[^a-zA-Z0-9]/g,'_');
+    return `<tr>
+      <td style="color:#d4c9a8">${p.name}</td>
+      <td style="color:#8aad8a;font-size:11px">${p.odds}</td>
+      <td><select class="inp-sm" id="ut_${sid}" style="width:120px">${opts}</select></td>
+      <td><input type="number" class="inp-sm" id="ua_${sid}" placeholder="0.00" step="0.25" min="0" style="width:72px"></td>
+      <td><button class="btn btn-green" style="padding:2px 8px;font-size:11px" onclick="assignUnassigned('${p.name.replace(/'/g,"\\'")}','${sid}')">Assign</button></td>
+    </tr>`;
+  }).join('');
+
+  const teamOpts=parts.map(t=>`<option value="${t}">${t}</option>`).join('');
+
+  return `<div>
+    <div class="panel"><h3>Allowlist</h3>
+      <div id="allowlistItems" style="margin-bottom:8px"><span class="empty">Loading...</span></div>
+      <div class="row">
+        <input class="inp-sm" id="newEmail" placeholder="email@example.com" style="flex:1" onkeydown="if(event.key==='Enter')addToAllowlist()">
+        <button class="btn btn-gold" onclick="addToAllowlist()">Add</button>
+      </div>
+    </div>
+
+    <div class="panel"><h3>Auction Setup</h3>
+      <div class="grid2">
+        <div>
+          <div class="form-row"><label>Participants (one per line)</label>
+            <textarea class="inp" id="partList" rows="8" style="resize:vertical">${parts.join('\n')}</textarea>
+          </div>
+          <div class="form-row"><label>Starting budget per person ($)</label>
+            <input class="inp" id="startBudget" type="number" value="${A.budgets?Object.values(A.budgets)[0]||20:20}">
+          </div>
+          <div class="form-row"><label>Auction timer (seconds per player)</label>
+            <input class="inp" id="auctionDuration" type="number" min="5" max="300" value="${A.auctionDuration||30}">
+          </div>
+          <div class="form-row"><label>Bid reset time (seconds)</label>
+            <input class="inp" id="bidResetSecs" type="number" min="3" max="60" value="${A.bidResetSecs||10}">
+          </div>
+          <button class="btn btn-gold btn-block" onclick="saveParticipants()">Save Participants</button>
+          <button class="btn btn-green btn-block" onclick="startAuction()" style="margin-top:6px">&#9654; Start / Restart Auction</button>
+        </div>
+        <div>
+          <div class="form-row"><label>Player CSV Upload</label>
+            <div style="color:#555;font-size:11px;margin-bottom:6px">Columns: <code>name</code>, <code>odds</code>, <code>masters_name</code> (optional)</div>
+          </div>
+          <div class="csv-drop" id="csvDrop" onclick="document.getElementById('csvFile').click()"
+            ondragover="event.preventDefault();this.classList.add('drag')"
+            ondragleave="this.classList.remove('drag')"
+            ondrop="handleCsvDrop(event)">
+            <input type="file" id="csvFile" accept=".csv" style="display:none" onchange="handleCsvFile(this)">
+            <div style="color:#8aad8a;font-size:13px">Drop CSV here or click to upload</div>
+          </div>
+          <div id="csvPreviewArea"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel"><h3>Team Editor &mdash; ${Object.keys(A.assignments||{}).length} players assigned</h3>
+      ${assignRows?`<div style="overflow-x:auto"><table class="admin-table">
+        <thead><tr><th>Player</th><th>Odds</th><th>Owner</th><th>Price</th><th></th></tr></thead>
+        <tbody>${assignRows}</tbody>
+      </table></div>`:'<div class="empty">No assignments yet.</div>'}
+    </div>
+
+    <div class="panel"><h3>Unassigned Players &mdash; ${unassigned.length} remaining</h3>
+      ${unassignedRows?`<div style="overflow-x:auto"><table class="admin-table">
+        <thead><tr><th>Player</th><th>Odds</th><th>Assign To</th><th>Price ($)</th><th></th></tr></thead>
+        <tbody>${unassignedRows}</tbody>
+      </table></div>`:'<div class="empty">All players have been assigned.</div>'}
+      <hr style="border-color:#2d5a2d;margin:12px 0">
+      <div style="font-size:11px;color:#8aad8a;margin-bottom:8px;text-transform:uppercase;letter-spacing:.5px">Add a player not in the queue</div>
+      <div class="row" style="flex-wrap:wrap;gap:6px">
+        <input class="inp-sm" id="manualName" placeholder="Player name" style="flex:2;min-width:130px">
+        <input class="inp-sm" id="manualOdds" placeholder="e.g. +5000" style="flex:1;min-width:80px">
+        <select class="inp-sm" id="manualTeam" style="flex:1;min-width:110px">${teamOpts}</select>
+        <input type="number" class="inp-sm" id="manualAmt" placeholder="Price" step="0.25" min="0" style="flex:1;min-width:72px">
+        <button class="btn btn-gold" onclick="addManualPlayer()">Add</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function loadAllowlist() {
+  ALLOWLIST.get().then(snap=>{
+    const emails=snap.exists?(snap.data().emails||[]):[];
+    const el=document.getElementById('allowlistItems'); if(!el) return;
+    el.innerHTML=emails.length
+      ?emails.map(e=>`<span class="chip">${e}<span class="chip-x" onclick="removeFromAllowlist('${e}')">×</span></span>`).join('')
+      :'<div class="empty">No emails yet. Add your friends\' emails above.</div>';
+  });
+}
+
+async function addToAllowlist() {
+  const email=document.getElementById('newEmail')?.value?.trim(); if(!email) return;
+  const snap=await ALLOWLIST.get();
+  const emails=snap.exists?(snap.data().emails||[]):[];
+  if(!emails.includes(email)) await ALLOWLIST.set({emails:[...emails,email]},{merge:true});
+  const inp=document.getElementById('newEmail'); if(inp) inp.value='';
+  loadAllowlist();
+}
+
+async function removeFromAllowlist(email) {
+  const snap=await ALLOWLIST.get();
+  const emails=(snap.data()?.emails||[]).filter(e=>e!==email);
+  await ALLOWLIST.set({emails},{merge:true});
+  loadAllowlist();
+}
+
+async function saveParticipants() {
+  const raw=document.getElementById('partList')?.value||'';
+  const parts=raw.split('\n').map(s=>s.trim()).filter(Boolean);
+  const budget=parseFloat(document.getElementById('startBudget')?.value||20);
+  const dur=parseInt(document.getElementById('auctionDuration')?.value||30);
+  const reset=parseInt(document.getElementById('bidResetSecs')?.value||10);
+  const budgets={};
+  parts.forEach(p=>budgets[p]=(auctionState.budgets||{})[p]??budget);
+  await AUCTION_DOC.set({participants:parts,budgets,auctionDuration:dur,bidResetSecs:reset},{merge:true});
+  alert('Settings saved!');
+}
+
+async function startAuction() {
+  if(!confirm('This will reset the entire auction. Continue?')) return;
+  const A=auctionState;
+  const parts=A.participants||[];
+  const budget=parseFloat(document.getElementById('startBudget')?.value||20);
+  const dur=parseInt(document.getElementById('auctionDuration')?.value||30);
+  const reset=parseInt(document.getElementById('bidResetSecs')?.value||10);
+  const budgets={}; parts.forEach(p=>budgets[p]=budget);
+  await AUCTION_DOC.set({participants:parts,budgets,playerQueue:A.playerQueue||[],
+    auctionDuration:dur,bidResetSecs:reset,
+    currentIdx:0,auctionStarted:true,auctionDone:false,paused:false,
+    assignments:{},currentBid:0,currentBidder:null,timerEnd:Date.now()+(dur*1000),bidLog:[]});
+  switchTab('auction');
+}
+
+async function reassignPlayer(player,newOwner) {
+  const assignments={...(auctionState.assignments||{})};
+  if(assignments[player]) assignments[player]={...assignments[player],owner:newOwner};
+  await AUCTION_DOC.set({assignments},{merge:true});
+  renderContent();
+}
+
+async function unassignPlayer(player) {
+  if(!confirm(`Remove ${player} from all teams?`)) return;
+  const assignments={...(auctionState.assignments||{})}; delete assignments[player];
+  await AUCTION_DOC.update({assignments});
+  renderContent();
+}
+
+async function assignUnassigned(playerName, sid) {
+  const team = document.getElementById('ut_'+sid)?.value;
+  const amt  = parseFloat(document.getElementById('ua_'+sid)?.value||0);
+  if(!team) { alert('Select a team'); return; }
+  const assignments={...(auctionState.assignments||{})};
+  assignments[playerName]={owner:team, amount:amt||0};
+  const budgets={...(auctionState.budgets||{})};
+  if(amt>0) budgets[team]=(budgets[team]||0)-amt;
+  await AUCTION_DOC.set({assignments,budgets},{merge:true});
+  renderContent();
+}
+
+async function addManualPlayer() {
+  const name  = document.getElementById('manualName')?.value?.trim();
+  const odds  = document.getElementById('manualOdds')?.value?.trim()||'N/A';
+  const team  = document.getElementById('manualTeam')?.value;
+  const amt   = parseFloat(document.getElementById('manualAmt')?.value||0);
+  if(!name||!team) { alert('Enter player name and select a team'); return; }
+  const assignments={...(auctionState.assignments||{})};
+  assignments[name]={owner:team, amount:amt||0};
+  const budgets={...(auctionState.budgets||{})};
+  if(amt>0) budgets[team]=(budgets[team]||0)-amt;
+  const queue=[...(auctionState.playerQueue||[])];
+  if(!queue.find(p=>p.name===name)) queue.push({name,odds,masters_name:name});
+  await AUCTION_DOC.set({assignments,budgets,playerQueue:queue},{merge:true});
+  ['manualName','manualOdds','manualAmt'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  renderContent();
+}
+
+function handleCsvDrop(e) {
+  e.preventDefault(); document.getElementById('csvDrop')?.classList.remove('drag');
+  if(e.dataTransfer.files[0]) parseCsv(e.dataTransfer.files[0]);
+}
+function handleCsvFile(input){if(input.files[0])parseCsv(input.files[0]);}
+function parseCsv(file) {
+  const reader=new FileReader();
+  reader.onload=e=>{
+    const lines=e.target.result.split('\n').map(l=>l.trim()).filter(Boolean);
+    if(!lines.length) return;
+    const headers=lines[0].split(',').map(h=>h.trim().toLowerCase());
+    const ni=headers.indexOf('name'),oi=headers.indexOf('odds'),mi=headers.indexOf('masters_name');
+    if(ni===-1||oi===-1){alert('CSV must have "name" and "odds" columns');return;}
+    csvPreview=lines.slice(1).map(line=>{
+      const c=line.split(',').map(x=>x.trim());
+      return{name:c[ni]||'',odds:c[oi]||'',masters_name:mi>=0?(c[mi]||c[ni]):c[ni]};
+    }).filter(p=>p.name);
+    renderCsvPreview();
+  };
+  reader.readAsText(file);
+}
+function renderCsvPreview() {
+  const el=document.getElementById('csvPreviewArea'); if(!el||!csvPreview) return;
+  const rows=csvPreview.slice(0,10).map(p=>{
+    const match=findPlayer(p.masters_name||p.name);
+    return `<tr><td>${p.name}</td><td>${p.odds}</td><td>${p.masters_name}</td>
+      <td class="${match?'match-ok':'match-warn'}" style="font-size:11px">${match?'✓ '+match.full_name:'? No match yet'}</td></tr>`;
+  }).join('');
+  el.innerHTML=`<div style="font-size:12px;color:#8aad8a;margin-top:8px">${csvPreview.length} players — first 10 shown:</div>
+    <div style="overflow-x:auto"><table class="preview-table">
+      <thead><tr><th>Name</th><th>Odds</th><th>Masters Name</th><th>Match</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table></div>
+    <div style="color:#555;font-size:11px;margin-top:4px">Matches will show once the tournament starts — that's normal.</div>
+    <button class="btn btn-gold btn-block" onclick="commitCsv()" style="margin-top:8px">Save Player List</button>`;
+}
+async function commitCsv() {
+  if(!csvPreview) return;
+  await AUCTION_DOC.set({playerQueue:csvPreview},{merge:true});
+  csvPreview=null;
+  document.getElementById('csvPreviewArea').innerHTML='<div style="color:#4CAF50;font-size:13px;margin-top:8px">✓ Player list saved!</div>';
+}
+
+// ── SCORING ──────────────────────────────────────────────────
+function fmtScore(v){
+  if(v===null||v===undefined||isNaN(Number(v))) return 'E';
+  v=Number(v); if(v===0) return 'E';
+  return v>0?'+'+v:''+v;
+}
+function chipClass(v){
+  v=Number(v); if(isNaN(v)||v===0) return 'even';
+  return v<0?'under':'over';
+}
+function getTeamPlayers(team){
+  return Object.entries(auctionState.assignments||{}).filter(([,i])=>i.owner===team).map(([n])=>n);
+}
+function findPlayer(name){
+  if(!liveScores.length||!name) return null;
+  const n=name.toLowerCase().replace(/[^a-z]/g,'');
+  return liveScores.find(p=>{
+    const fn=(p.full_name||'').toLowerCase().replace(/[^a-z]/g,'');
+    const mn=(p.masters_name||p.full_name||'').toLowerCase().replace(/[^a-z]/g,'');
+    return fn===n||mn===n||fn.includes(n)||n.includes(fn.slice(0,5));
+  })||null;
+}
+function computeTeamScore(team){
+  const players=getTeamPlayers(team).map(name=>{
+    const p=findPlayer(name);
+    const topar=p?parseInt(p.topar??0):null;
+    const isMC=p?.status==='C'||p?.status==='WD';
+    // MC players still count toward top 4
+    return{name,topar:topar===null?9999:topar,isMC,today:p?.today,thru:p?.thru,status:p?.status,teetime:p?.teetime};
+  });
+  players.sort((a,b)=>a.topar-b.topar);
+  const top4=players.filter(p=>p.topar!==9999).slice(0,4);
+  const score=top4.length?top4.reduce((s,p)=>s+p.topar,0):null;
+  return{score,top4,all:players};
+}
+</script>
+</body>
+</html>
