@@ -1,7 +1,6 @@
 {
   "projects": {
-    "default": "masterfulauction"
-  },
-  "targets": {},
-  "etags": {}
+    "default": "masterfulauction",
+    "dev": "masterfulauction-dev"
+  }
 }
